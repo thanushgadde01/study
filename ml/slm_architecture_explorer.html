@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SLM Architecture Explorer</title>
+  <!-- Load Tailwind CSS for responsive layout and crisp styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter font for clean developer dashboard typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Base typography and smooth theme transitions */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* Custom range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 9999px;
+      background: #e2e8f0;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2563eb;
+      cursor: pointer;
+      border: 2px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.25);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+
+    /* Interactive diagram block hover and active ring */
+    .arch-block {
+      transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+    }
+    .arch-block:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.12);
+    }
+    .arch-block.selected {
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.35), 0 8px 18px -6px rgba(15, 23, 42, 0.12);
+    }
+
+    /* Subtle animated connector arrows */
+    .connector-line {
+      width: 2px;
+      height: 18px;
+      background-color: #cbd5e1;
+      margin: 0 auto;
+      position: relative;
+    }
+    .connector-line::after {
+      content: '';
+      position: absolute;
+      bottom: -3px;
+      left: -4px;
+      border-left: 5px solid transparent;
+      border-right: 5px solid transparent;
+      border-top: 6px solid #cbd5e1;
+    }
+
+    /* Smooth progress bar transitions */
+    .metric-bar-fill {
+      transition: width 0.35s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.35s ease;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div class="flex items-center gap-3">
+        <!-- Minimal SVG Lab Icon -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center shadow-sm shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 12l8-4.5M12 12v9M12 12L4 7.5" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900">SLM Architecture Explorer</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Toggle components to see how modern architectures change memory, speed, and behavior.</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-200">
+          ~30M Parameter Scale Lab
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- LEFT PANEL: Presets & Component Controls -->
+    <section class="lg:col-span-4 space-y-5">
+      <!-- Preset Buttons Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <h2 class="text-sm font-semibold text-slate-900 mb-3 flex items-center justify-between">
+          <span>Architecture Presets</span>
+          <span class="text-xs font-normal text-slate-400">One-click load</span>
+        </h2>
+        <div class="flex flex-wrap gap-2" id="preset-buttons">
+          <button data-preset="gpt2" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors">GPT-2 Baseline</button>
+          <button data-preset="llama" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors">Llama-Style</button>
+          <button data-preset="deepseek" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors">DeepSeek MoE</button>
+          <button data-preset="mamba" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors">Mamba SSM</button>
+          <button data-preset="hybrid" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors">Hybrid Mamba+Attn</button>
+        </div>
+      </div>
+
+      <!-- Individual Component Toggles Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
+        <h2 class="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-2">Component Toggles</h2>
+
+        <!-- Positional Encoding -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Positional Encoding</label>
+          <div class="grid grid-cols-2 gap-2" id="ctrl-pos">
+            <button data-group="pos" data-val="abs" class="opt-btn px-3 py-2 rounded-xl text-xs font-medium border text-left transition-all">Absolute Pos Emb</button>
+            <button data-group="pos" data-val="rope" class="opt-btn px-3 py-2 rounded-xl text-xs font-medium border text-left transition-all">RoPE (Rotary)</button>
+          </div>
+        </div>
+
+        <!-- Attention / Sequence Mixing -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Attention / Sequence Mixing</label>
+          <div class="grid grid-cols-2 gap-2" id="ctrl-mix">
+            <button data-group="mix" data-val="mha" class="opt-btn px-3 py-2 rounded-xl text-xs font-medium border text-left transition-all">Multi-Head Attn (MHA)</button>
+            <button data-group="mix" data-val="gqa" class="opt-btn px-3 py-2 rounded-xl text-xs font-medium border text-left transition-all">Grouped-Query (GQA)</button>
+            <button data-group="mix" data-val="mamba" class="opt-btn px-3 py-2 rounded-xl text-xs font-medium border text-left transition-all">Mamba (Selective SSM)</button>
+            <button data-group="mix" data-val="hybrid" class="opt-btn px-3 py-2 rounded-xl text-xs font-medium border text-left transition-all">Hybrid (Mamba + Attn)</button>
+          </div>
+        </div>
+
+        <!-- Normalization -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Normalization</label>
+          <div class="grid grid-cols-2 gap-2" id="ctrl-norm">
+            <button data-group="norm" data-val="layernorm" class="opt-btn px-3 py-2 rounded-xl text-xs font-medium border text-left transition-all">LayerNorm</button>
+            <button data-group="norm" data-val="rmsnorm" class="opt-btn px-3 py-2 rounded-xl text-xs font-medium border text-left transition-all">RMSNorm</button>
+          </div>
+        </div>
+
+        <!-- Feed-Forward Network -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">Feed-Forward Network</label>
+          <div class="grid grid-cols-3 gap-2" id="ctrl-ffn">
+            <button data-group="ffn" data-val="mlp" class="opt-btn px-2 py-2 rounded-xl text-xs font-medium border text-center transition-all">Standard MLP</button>
+            <button data-group="ffn" data-val="swiglu" class="opt-btn px-2 py-2 rounded-xl text-xs font-medium border text-center transition-all">SwiGLU</button>
+            <button data-group="ffn" data-val="moe" class="opt-btn px-2 py-2 rounded-xl text-xs font-medium border text-center transition-all">MoE</button>
+          </div>
+        </div>
+
+        <!-- Context Length Slider -->
+        <div class="pt-2 border-t border-slate-100">
+          <div class="flex items-center justify-between mb-2">
+            <label for="context-slider" class="text-xs font-semibold text-slate-700 uppercase tracking-wider">Context Length</label>
+            <span id="context-value" class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">2048 tokens</span>
+          </div>
+          <input id="context-slider" type="range" min="512" max="8192" step="512" value="2048" class="w-full">
+          <div class="flex justify-between text-[11px] text-slate-400 mt-1.5">
+            <span>512</span>
+            <span>2048</span>
+            <span>4096</span>
+            <span>8192</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER PANEL: Live Architecture Block Diagram -->
+    <section class="lg:col-span-4 flex flex-col">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-sm font-semibold text-slate-900">Live Architecture Flow</h2>
+          <span class="text-[11px] text-slate-500">Click any block to inspect</span>
+        </div>
+
+        <!-- Diagram Stack -->
+        <div class="flex-1 flex flex-col justify-center py-2" id="diagram-container">
+          <!-- Input / Token Embeddings -->
+          <div id="blk-embed" data-block="embed" class="arch-block rounded-xl border-2 px-4 py-3 text-center">
+            <div class="text-xs font-bold uppercase tracking-wider opacity-75">Input Layer</div>
+            <div class="text-sm font-semibold mt-0.5" id="lbl-embed-title">Token Embeddings</div>
+            <div class="text-xs mt-0.5 opacity-80" id="lbl-embed-sub">Maps token IDs to vectors</div>
+          </div>
+
+          <div class="connector-line"></div>
+
+          <!-- Repeated Layer Block Wrapper -->
+          <div class="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/70 p-3.5 relative">
+            <span class="absolute -top-2.5 left-4 bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded-full border border-slate-200">
+              × N Transformer / SSM Layers
+            </span>
+
+            <!-- Norm 1 -->
+            <div id="blk-norm1" data-block="norm" class="arch-block rounded-xl border-2 px-3.5 py-2.5 text-center mt-1">
+              <div class="text-xs font-semibold" id="lbl-norm1-title">LayerNorm</div>
+              <div class="text-[11px] opacity-80" id="lbl-norm1-sub">Pre-mixing normalization</div>
+            </div>
+
+            <div class="connector-line"></div>
+
+            <!-- Mixing / Attention Block -->
+            <div id="blk-mix" data-block="mix" class="arch-block rounded-xl border-2 px-3.5 py-3 text-center">
+              <div class="text-sm font-semibold" id="lbl-mix-title">Multi-Head Attention</div>
+              <div class="text-[11px] mt-0.5 opacity-85" id="lbl-mix-sub">Full O(N²) token lookup</div>
+            </div>
+
+            <div class="connector-line"></div>
+
+            <!-- Residual 1 -->
+            <div id="blk-res1" data-block="residual" class="arch-block rounded-lg border px-3 py-1.5 text-center text-xs font-medium bg-white border-slate-300 text-slate-700">
+              + Residual Skip Connection
+            </div>
+
+            <div class="connector-line"></div>
+
+            <!-- Norm 2 -->
+            <div id="blk-norm2" data-block="norm" class="arch-block rounded-xl border-2 px-3.5 py-2.5 text-center">
+              <div class="text-xs font-semibold" id="lbl-norm2-title">LayerNorm</div>
+              <div class="text-[11px] opacity-80" id="lbl-norm2-sub">Pre-FFN normalization</div>
+            </div>
+
+            <div class="connector-line"></div>
+
+            <!-- FFN / MoE Block -->
+            <div id="blk-ffn" data-block="ffn" class="arch-block rounded-xl border-2 px-3.5 py-3 text-center">
+              <div class="text-sm font-semibold" id="lbl-ffn-title">Standard MLP</div>
+              <div class="text-[11px] mt-0.5 opacity-85" id="lbl-ffn-sub">Dense GELU projection</div>
+            </div>
+
+            <div class="connector-line"></div>
+
+            <!-- Residual 2 -->
+            <div id="blk-res2" data-block="residual" class="arch-block rounded-lg border px-3 py-1.5 text-center text-xs font-medium bg-white border-slate-300 text-slate-700">
+              + Residual Skip Connection
+            </div>
+          </div>
+
+          <div class="connector-line"></div>
+
+          <!-- Output Head -->
+          <div id="blk-output" data-block="output" class="arch-block rounded-xl border-2 px-4 py-3 text-center bg-slate-800 border-slate-900 text-white">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-300">Prediction</div>
+            <div class="text-sm font-semibold mt-0.5">Output Head (LM Head)</div>
+            <div class="text-xs mt-0.5 text-slate-300">Linear → Softmax next-token scores</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT PANEL: Component Explainer & Estimated Impact -->
+    <section class="lg:col-span-4 space-y-5">
+      <!-- Component Explainer Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">Component Explainer</span>
+          <span id="exp-badge" class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Selected Block</span>
+        </div>
+        <h3 id="exp-title" class="text-base font-bold text-slate-900 mb-3">Multi-Head Attention (MHA)</h3>
+
+        <div class="space-y-3 text-sm">
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-100">
+            <div class="text-xs font-semibold text-slate-500 uppercase mb-1">What it does</div>
+            <p id="exp-what" class="text-slate-700 leading-relaxed text-xs sm:text-sm"></p>
+          </div>
+          <div class="p-3 rounded-xl bg-blue-50/60 border border-blue-100">
+            <div class="text-xs font-semibold text-blue-700 uppercase mb-1">Why it matters</div>
+            <p id="exp-why" class="text-slate-700 leading-relaxed text-xs sm:text-sm"></p>
+          </div>
+          <div class="p-3 rounded-xl bg-teal-50/60 border border-teal-100">
+            <div class="text-xs font-semibold text-teal-700 uppercase mb-1">SLM Experiment Tip</div>
+            <p id="exp-tip" class="text-slate-700 leading-relaxed text-xs sm:text-sm"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Estimated Impact Metrics Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-slate-900">Estimated Impact Metrics</h2>
+          <span class="text-[11px] text-slate-400">vs. GPT-2 Baseline</span>
+        </div>
+
+        <!-- Metric 1: Memory / KV Cache -->
+        <div>
+          <div class="flex justify-between items-baseline text-xs mb-1">
+            <span class="font-medium text-slate-700">Memory / KV Cache Scaling</span>
+            <span id="val-mem" class="font-semibold text-slate-900">High</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="bar-mem" class="metric-bar-fill h-full rounded-full bg-rose-500" style="width: 60%;"></div>
+          </div>
+          <p id="note-mem" class="text-[11px] text-slate-500 mt-1">Grows quadratically/linearly with context length.</p>
+        </div>
+
+        <!-- Metric 2: Speed -->
+        <div>
+          <div class="flex justify-between items-baseline text-xs mb-1">
+            <span class="font-medium text-slate-700">Training / Inference Speed</span>
+            <span id="val-speed" class="font-semibold text-slate-900">Baseline</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="bar-speed" class="metric-bar-fill h-full rounded-full bg-blue-500" style="width: 55%;"></div>
+          </div>
+        </div>
+
+        <!-- Metric 3: Effective Model Capacity -->
+        <div>
+          <div class="flex justify-between items-baseline text-xs mb-1">
+            <span class="font-medium text-slate-700">Effective Model Capacity</span>
+            <span id="val-cap" class="font-semibold text-slate-900">30M Active</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="bar-cap" class="metric-bar-fill h-full rounded-full bg-indigo-500" style="width: 50%;"></div>
+          </div>
+        </div>
+
+        <!-- Metric 4: Recall / Reasoning Accuracy -->
+        <div>
+          <div class="flex justify-between items-baseline text-xs mb-1">
+            <span class="font-medium text-slate-700">Recall / Reasoning Accuracy</span>
+            <span id="val-acc" class="font-semibold text-slate-900">Standard</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+            <div id="bar-acc" class="metric-bar-fill h-full rounded-full bg-teal-500" style="width: 60%;"></div>
+          </div>
+        </div>
+
+        <!-- Summary Trade-off Note -->
+        <div class="pt-3 border-t border-slate-100">
+          <div class="text-xs font-semibold text-slate-700 mb-1">Architecture Trade-off Summary</div>
+          <p id="summary-note" class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // --- Application State ---
+    const state = {
+      preset: 'llama',
+      pos: 'rope',       // 'abs' | 'rope'
+      mix: 'gqa',        // 'mha' | 'gqa' | 'mamba' | 'hybrid'
+      norm: 'rmsnorm',   // 'layernorm' | 'rmsnorm'
+      ffn: 'swiglu',     // 'mlp' | 'swiglu' | 'moe'
+      context: 2048,
+      selectedBlock: 'mix' // 'embed' | 'norm' | 'mix' | 'residual' | 'ffn' | 'output'
+    };
+
+    // --- Preset Definitions ---
+    const PRESETS = {
+      gpt2: { pos: 'abs', mix: 'mha', norm: 'layernorm', ffn: 'mlp' },
+      llama: { pos: 'rope', mix: 'gqa', norm: 'rmsnorm', ffn: 'swiglu' },
+      deepseek: { pos: 'rope', mix: 'gqa', norm: 'rmsnorm', ffn: 'moe' },
+      mamba: { pos: 'rope', mix: 'mamba', norm: 'rmsnorm', ffn: 'swiglu' },
+      hybrid: { pos: 'rope', mix: 'hybrid', norm: 'rmsnorm', ffn: 'swiglu' }
+    };
+
+    // --- Plain-Language Explanations for Every Component ---
+    const EXPLAINERS = {
+      embed: {
+        abs: {
+          title: 'Token + Absolute Pos Embeddings',
+          badge: 'Input Layer',
+          what: 'Converts each word or sub-word into a list of numbers (vector), then adds a fixed vector that marks position 1, 2, 3, etc.',
+          why: 'Models cannot read raw text or understand word order without positional numbers.',
+          tip: 'Try training on 512 tokens and testing on 1024 tokens—Absolute Positional Embeddings usually break beyond the training length.'
+        },
+        rope: {
+          title: 'Token Embeddings (with RoPE)',
+          badge: 'Input Layer',
+          what: 'Converts each token into a vector without adding fixed position vectors. Position is injected later by rotating Query/Key pairs with RoPE.',
+          why: 'Helps the model understand relative distance between words and extrapolate much better to longer sequences.',
+          tip: 'Keep the same 30M model size and compare validation loss at 512 vs. 1024 context length against Absolute embeddings.'
+        }
+      },
+      norm: {
+        layernorm: {
+          title: 'LayerNorm',
+          badge: 'Normalization',
+          what: 'Centers the activations around zero and scales them to have unit variance inside each token vector.',
+          why: 'Prevents numbers from exploding or vanishing during training, keeping gradients stable.',
+          tip: 'Log your step time. LayerNorm computes both mean and variance, adding a small extra overhead per step.'
+        },
+        rmsnorm: {
+          title: 'RMSNorm',
+          badge: 'Normalization',
+          what: 'Scales the token vector using only its Root Mean Square, skipping the mean-centering step of LayerNorm.',
+          why: 'Delivers almost identical training stability while doing less math, speeding up both training and inference.',
+          tip: 'Swap LayerNorm → RMSNorm in your baseline SLM and verify that validation loss stays flat while tokens/sec improves.'
+        }
+      },
+      mix: {
+        mha: {
+          title: 'Multi-Head Attention (MHA)',
+          badge: 'Sequence Mixing',
+          what: 'Gives every query head its own Key and Value head so every token can look back at every previous token in parallel.',
+          why: 'Strong, exact recall for facts and patterns across the prompt, but stores a huge KV cache that grows with context length.',
+          tip: 'Watch GPU memory usage as you double context length from 512 to 4096 tokens.'
+        },
+        gqa: {
+          title: 'Grouped-Query Attention (GQA)',
+          badge: 'Sequence Mixing',
+          what: 'Shares a smaller number of Key/Value heads across multiple Query heads instead of keeping a separate KV pair for every head.',
+          why: 'Slashes KV cache memory and speeds up text generation with very little drop in reasoning accuracy.',
+          tip: 'Try 8 query heads with 2 KV heads (4:1 ratio) on your 30M SLM and compare memory savings against MHA.'
+        },
+        mamba: {
+          title: 'Mamba (Selective SSM)',
+          badge: 'Sequence Mixing',
+          what: 'Replaces attention with a fixed-size compressed memory state. For each new token, gates decide what to keep and what to forget.',
+          why: 'Memory usage stays completely flat even at very long context lengths, and speed scales linearly instead of quadratically.',
+          tip: 'Test "needle-in-a-haystack" recall at 2048 tokens to see where the fixed-size state starts forgetting early details.'
+        },
+        hybrid: {
+          title: 'Hybrid (Mamba + Attention)',
+          badge: 'Sequence Mixing',
+          what: 'Uses mostly fast Mamba SSM layers for cheap long-context processing, interleaved with a few exact Attention layers.',
+          why: 'Combines the flat memory of Mamba with the sharp long-range recall of Attention.',
+          tip: 'Try a 7:1 ratio (7 SSM blocks + 1 GQA block) and compare both speed and recall against pure Mamba and pure GQA.'
+        }
+      },
+      ffn: {
+        mlp: {
+          title: 'Standard MLP (GELU)',
+          badge: 'Feed-Forward',
+          what: 'Expands each token vector to 4× width, applies a GELU activation, then projects it back down to the model width.',
+          why: 'Acts as the model’s local reasoning and fact-storage engine after attention mixes context.',
+          tip: 'Use this as your clean baseline when measuring the parameter efficiency of SwiGLU or MoE.'
+        },
+        swiglu: {
+          title: 'SwiGLU Feed-Forward',
+          badge: 'Feed-Forward',
+          what: 'Adds a learnable multiplicative gate (Swish activation) that controls which features pass through the feed-forward layer.',
+          why: 'Consistently lowers validation loss per FLOP compared to standard ReLU/GELU MLPs.',
+          tip: 'Shrink the hidden dimension from 4× to ~2.67× so total parameter count stays equal to your Standard MLP baseline.'
+        },
+        moe: {
+          title: 'Mixture of Experts (MoE)',
+          badge: 'Feed-Forward',
+          what: 'Splits the feed-forward layer into multiple specialist "experts." A small router sends each token to only the top 1–2 experts.',
+          why: 'Boosts total model capacity massively while keeping compute per token (active parameters) small and fast.',
+          tip: 'Track expert load balancing! In small SLMs, routers often collapse and send every token to the same single expert.'
+        }
+      },
+      residual: {
+        default: {
+          title: 'Residual Skip Connection',
+          badge: 'Highway',
+          what: 'Adds the original layer input straight back to the layer output.',
+          why: 'Creates an unobstructed gradient highway so deep networks can train without forgetting earlier signals.',
+          tip: 'Try removing residual connections in a 6-layer toy SLM—you will see training loss stall almost immediately.'
+        }
+      },
+      output: {
+        default: {
+          title: 'Output Head (LM Head)',
+          badge: 'Prediction',
+          what: 'Projects the final hidden vector to vocabulary size and applies Softmax to get a probability for every possible next token.',
+          why: 'Translates internal math back into human-readable token predictions.',
+          tip: 'Experiment with "weight tying" (sharing weights between Token Embeddings and the Output Head) to save parameters on small SLMs.'
+        }
+      }
+    };
+
+    // --- DOM Elements ---
+    const presetBtns = document.querySelectorAll('.preset-btn');
+    const optBtns = document.querySelectorAll('.opt-btn');
+    const archBlocks = document.querySelectorAll('.arch-block');
+    const contextSlider = document.getElementById('context-slider');
+    const contextValue = document.getElementById('context-value');
+
+    // --- Helper: Apply Color Styles to Diagram Blocks ---
+    function setBlockTheme(el, colorClasses) {
+      el.className = `arch-block rounded-xl border-2 px-3.5 py-2.5 text-center ${colorClasses}`;
+    }
+
+    // --- Core Render Function ---
+    function render() {
+      // 1. Update Preset Buttons
+      presetBtns.forEach(btn => {
+        const isActive = btn.dataset.preset === state.preset;
+        btn.className = isActive
+          ? 'preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors bg-blue-600 text-white border-blue-600 shadow-sm'
+          : 'preset-btn px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
+      });
+
+      // 2. Update Toggle Option Buttons
+      optBtns.forEach(btn => {
+        const grp = btn.dataset.group;
+        const isActive = state[grp] === btn.dataset.val;
+        btn.className = isActive
+          ? 'opt-btn px-3 py-2 rounded-xl text-xs font-semibold border text-left transition-all bg-indigo-50 border-indigo-500 text-indigo-800 shadow-sm'
+          : 'opt-btn px-3 py-2 rounded-xl text-xs font-medium border text-left transition-all bg-white border-slate-200 text-slate-600 hover:bg-slate-50';
+        if (grp === 'ffn') btn.classList.add('text-center');
+      });
+
+      // 3. Update Context Slider Readout
+      contextValue.textContent = `${state.context} tokens`;
+
+      // 4. Update Live Architecture Diagram Labels & Colors
+      const embedEl = document.getElementById('blk-embed');
+      document.getElementById('lbl-embed-title').textContent =
+        state.pos === 'rope' ? 'Token Embeddings' : 'Token + Abs Pos Embeddings';
+      document.getElementById('lbl-embed-sub').textContent =
+        state.pos === 'rope' ? 'RoPE applied inside attention' : 'Fixed position vectors added';
+      setBlockTheme(
+        embedEl,
+        state.pos === 'rope'
+          ? 'bg-sky-50 border-sky-300 text-sky-900'
+          : 'bg-slate-100 border-slate-300 text-slate-800'
+      );
+
+      // Norms
+      const normTitle = state.norm === 'rmsnorm' ? 'RMSNorm' : 'LayerNorm';
+      const normTheme = state.norm === 'rmsnorm'
+        ? 'bg-teal-50 border-teal-300 text-teal-900'
+        : 'bg-slate-100 border-slate-300 text-slate-800';
+      document.getElementById('lbl-norm1-title').textContent = normTitle;
+      document.getElementById('lbl-norm2-title').textContent = normTitle;
+      setBlockTheme(document.getElementById('blk-norm1'), normTheme);
+      setBlockTheme(document.getElementById('blk-norm2'), normTheme);
+
+      // Sequence Mixing Block
+      const mixEl = document.getElementById('blk-mix');
+      const mixMap = {
+        mha: { title: 'Multi-Head Attention (MHA)', sub: 'Full O(N²) KV cache per head', theme: 'bg-blue-50 border-blue-400 text-blue-900' },
+        gqa: { title: 'Grouped-Query Attention (GQA)', sub: 'Shared KV heads • Lower cache', theme: 'bg-indigo-50 border-indigo-400 text-indigo-900' },
+        mamba: { title: 'Mamba (Selective SSM)', sub: 'O(N) linear • Constant state memory', theme: 'bg-emerald-50 border-emerald-400 text-emerald-900' },
+        hybrid: { title: 'Hybrid (Mamba + GQA Attn)', sub: 'Mostly SSM + periodic attention', theme: 'bg-cyan-50 border-cyan-400 text-cyan-900' }
+      };
+      document.getElementById('lbl-mix-title').textContent = mixMap[state.mix].title;
+      document.getElementById('lbl-mix-sub').textContent = mixMap[state.mix].sub;
+      setBlockTheme(mixEl, mixMap[state.mix].theme);
+
+      // FFN / MoE Block
+      const ffnEl = document.getElementById('blk-ffn');
+      const ffnMap = {
+        mlp: { title: 'Standard MLP (GELU)', sub: 'Dense 4× feed-forward', theme: 'bg-slate-100 border-slate-300 text-slate-800' },
+        swiglu: { title: 'SwiGLU Feed-Forward', sub: 'Gated Swish projection', theme: 'bg-violet-50 border-violet-400 text-violet-900' },
+        moe: { title: 'Mixture of Experts (MoE)', sub: 'Sparse routing • Top-2 experts active', theme: 'bg-amber-50 border-amber-400 text-amber-900' }
+      };
+      document.getElementById('lbl-ffn-title').textContent = ffnMap[state.ffn].title;
+      document.getElementById('lbl-ffn-sub').textContent = ffnMap[state.ffn].sub;
+      setBlockTheme(ffnEl, ffnMap[state.ffn].theme);
+
+      // Highlight Selected Block
+      archBlocks.forEach(blk => {
+        if (blk.dataset.block === state.selectedBlock) {
+          blk.classList.add('selected');
+        } else {
+          blk.classList.remove('selected');
+        }
+      });
+
+      // 5. Update Component Explainer Panel
+      let expData;
+      if (state.selectedBlock === 'embed') expData = EXPLAINERS.embed[state.pos];
+      else if (state.selectedBlock === 'norm') expData = EXPLAINERS.norm[state.norm];
+      else if (state.selectedBlock === 'mix') expData = EXPLAINERS.mix[state.mix];
+      else if (state.selectedBlock === 'ffn') expData = EXPLAINERS.ffn[state.ffn];
+      else expData = EXPLAINERS[state.selectedBlock].default;
+
+      document.getElementById('exp-title').textContent = expData.title;
+      document.getElementById('exp-badge').textContent = expData.badge;
+      document.getElementById('exp-what').textContent = expData.what;
+      document.getElementById('exp-why').textContent = expData.why;
+      document.getElementById('exp-tip').textContent = expData.tip;
+
+      // 6. Compute & Render Impact Metrics
+      updateMetrics();
+    }
+
+    function updateMetrics() {
+      const ctxRatio = state.context / 8192; // 0.0625 to 1.0
+
+      // Memory / KV Cache Scaling (lower % = less memory used = better)
+      let memPct, memLabel, memNote, memColor;
+      if (state.mix === 'mamba') {
+        memPct = 18;
+        memLabel = 'Flat (Constant)';
+        memNote = `State memory stays flat even at ${state.context} tokens.`;
+        memColor = 'bg-emerald-500';
+      } else if (state.mix === 'hybrid') {
+        memPct = Math.round(22 + ctxRatio * 28);
+        memLabel = state.context > 4096 ? 'Low-Mod' : 'Low';
+        memNote = `Only periodic attention layers grow KV cache at ${state.context} tokens.`;
+        memColor = 'bg-teal-500';
+      } else if (state.mix === 'gqa') {
+        memPct = Math.round(20 + ctxRatio * 50);
+        memLabel = state.context >= 6144 ? 'Moderate-High' : 'Moderate';
+        memNote = `Shared KV heads save memory vs. MHA, but still grow with ${state.context} tokens.`;
+        memColor = ctxRatio > 0.7 ? 'bg-amber-500' : 'bg-blue-500';
+      } else {
+        memPct = Math.round(28 + ctxRatio * 70);
+        memLabel = state.context >= 4096 ? 'Very High' : 'High';
+        memNote = `Full KV cache per head scales heavily at ${state.context} tokens.`;
+        memColor = ctxRatio > 0.5 ? 'bg-rose-500' : 'bg-amber-500';
+      }
+
+      const barMem = document.getElementById('bar-mem');
+      barMem.style.width = `${Math.min(100, memPct)}%`;
+      barMem.className = `metric-bar-fill h-full rounded-full ${memColor}`;
+      document.getElementById('val-mem').textContent = memLabel;
+      document.getElementById('note-mem').textContent = memNote;
+
+      // Training / Inference Speed
+      let speed = 50;
+      if (state.norm === 'rmsnorm') speed += 6;
+      if (state.pos === 'rope') speed += 3;
+      if (state.mix === 'gqa') speed += 12;
+      if (state.mix === 'hybrid') speed += 18;
+      if (state.mix === 'mamba') speed += 26;
+      if (state.ffn === 'swiglu') speed -= 2;
+      if (state.ffn === 'moe') speed += 8;
+      if (state.mix === 'mha' && state.context > 4096) speed -= 15;
+      speed = Math.max(20, Math.min(98, speed));
+      document.getElementById('bar-speed').style.width = `${speed}%`;
+      document.getElementById('val-speed').textContent =
+        speed >= 80 ? 'Very Fast' : speed >= 65 ? 'Fast' : speed >= 48 ? 'Baseline' : 'Slow';
+
+      // Effective Model Capacity
+      let cap = 45;
+      let capLabel = '30M Active';
+      if (state.ffn === 'swiglu') { cap = 58; capLabel = '30M (Higher Efficiency)'; }
+      if (state.ffn === 'moe') { cap = 92; capLabel = '~90M Total / ~30M Active'; }
+      document.getElementById('bar-cap').style.width = `${cap}%`;
+      document.getElementById('val-cap').textContent = capLabel;
+
+      // Recall / Reasoning Accuracy
+      let acc = 55;
+      if (state.pos === 'rope') acc += 8;
+      if (state.ffn === 'swiglu') acc += 6;
+      if (state.ffn === 'moe') acc += 12;
+      if (state.mix === 'gqa') acc += 2;
+      if (state.mix === 'hybrid') acc += 6;
+      if (state.mix === 'mamba') acc -= (state.context > 4096 ? 10 : 3);
+      acc = Math.max(30, Math.min(96, acc));
+      document.getElementById('bar-acc').style.width = `${acc}%`;
+      document.getElementById('val-acc').textContent =
+        acc >= 80 ? 'High' : acc >= 68 ? 'Strong' : acc >= 55 ? 'Good' : 'Limited Long-Recall';
+
+      // Summary Trade-off Note
+      const summaries = {
+        mamba: 'Linear-time SSM keeps memory flat even at 8K context, making it blazing fast for long text—though exact token-by-token recall can lag behind Attention.',
+        hybrid: 'Blends Mamba efficiency with periodic Attention recall, giving you near-flat memory growth without sacrificing long-context accuracy.',
+        gqa: state.ffn === 'moe'
+          ? 'Combines Grouped-Query Attention with Sparse MoE routing: high effective capacity and fast active compute, ideal for exploring modern frontier designs.'
+          : 'A balanced modern Transformer (Llama-style): RoPE + GQA + RMSNorm + SwiGLU outperform GPT-2 baselines on loss and memory efficiency.',
+        mha: 'Classic baseline architecture. Strong exact recall at short contexts, but KV cache memory climbs quickly past 2048–4096 tokens.'
+      };
+      document.getElementById('summary-note').textContent = summaries[state.mix];
+    }
+
+    // --- Event Listeners ---
+    presetBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.preset;
+        state.preset = key;
+        Object.assign(state, PRESETS[key]);
+        render();
+      });
+    });
+
+    optBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const grp = btn.dataset.group;
+        state[grp] = btn.dataset.val;
+        state.preset = ''; // clear active preset when customized
+        state.selectedBlock = grp === 'pos' ? 'embed' : grp;
+        render();
+      });
+    });
+
+    archBlocks.forEach(blk => {
+      blk.addEventListener('click', () => {
+        state.selectedBlock = blk.dataset.block;
+        render();
+      });
+    });
+
+    contextSlider.addEventListener('input', (e) => {
+      state.context = parseInt(e.target.value, 10);
+      render();
+    });
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
